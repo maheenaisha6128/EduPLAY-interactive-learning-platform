@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>EduPLAY - Learn & Play</title>
+
+<style>
+body{
+    font-family:Arial;
+    margin:0;
+    background:linear-gradient(to right,#1e3c72,#2a5298);
+    color:white;
+    text-align:center;
+}
+
+.container{padding:20px;}
+
+input,select,button{
+    padding:10px;
+    margin:8px;
+    border-radius:8px;
+    border:none;
+}
+
+button{
+    background:#ffcc00;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+.card{
+    background:rgba(255,255,255,0.12);
+    padding:20px;
+    margin:20px auto;
+    width:380px;
+    border-radius:15px;
+}
+
+.resultBox,.certificate{
+    background:white;
+    color:black;
+    padding:30px;
+    border-radius:15px;
+    width:450px;
+    margin:auto;
+}
+
+.chatbox{
+    background:white;
+    color:black;
+    padding:10px;
+    height:120px;
+    overflow-y:auto;
+    border-radius:10px;
+    text-align:left;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h1>🎮 EduPLAY</h1>
+
+<!-- LOGIN -->
+<div id="loginPage" class="card">
+    <h2>Login</h2>
+    <input id="name" placeholder="Enter Name"><br>
+    <input id="age" placeholder="Age"><br>
+
+    <select id="subjectSelect">
+        <option value="math">Math</option>
+        <option value="english">English</option>
+        <option value="science">Science</option>
+    </select><br>
+
+    <button onclick="startGame()">Start Game</button>
+</div>
+
+<!-- GAME -->
+<div id="gamePage" style="display:none">
+    <h2 id="welcome"></h2>
+
+    <div class="card">
+        <h3 id="question"></h3>
+        <input id="answer" placeholder="Type Answer">
+        <br>
+        <button onclick="nextQuestion()">Next ➡️</button>
+        <button onclick="getHint()">Hint 💡</button>
+    </div>
+
+    <!-- CHATBOT -->
+    <div class="card">
+        <h3>🤖 Chatbot Help</h3>
+        <div class="chatbox" id="chatBox"></div>
+        <input id="chatInput" placeholder="Ask hint or answer">
+        <button onclick="chatBot()">Send</button>
+    </div>
+
+    <p id="result"></p>
+</div>
+
+<!-- RESULT -->
+<div id="resultPage" style="display:none">
+    <div class="resultBox">
+        <h1>📊 Your Result</h1>
+        <p id="finalScore"></p>
+        <p id="finalPercent"></p>
+        <button onclick="showCertificate()">Get Certificate 🏆</button>
+    </div>
+</div>
+
+<!-- CERTIFICATE -->
+<div id="certificatePage" style="display:none">
+    <div class="certificate">
+        <h1>🏆 Certificate of Completion</h1>
+        <h2 id="certName"></h2>
+        <p id="certInfo"></p>
+        <h3 id="certPercent"></h3>
+        <button onclick="downloadCertificate()">Download Certificate 📥</button>
+    </div>
+</div>
+
+</div>
+
+<script>
+
+let index=0;
+let score=0;
+let questions=[];
+let selectedSubject="math";
+
+const questionBank={
+math:[
+{q:"12 + 8 = ?",a:"20",h:"addition"},
+{q:"15 - 7 = ?",a:"8",h:"subtraction"},
+{q:"6 x 4 = ?",a:"24",h:"multiplication"},
+{q:"20 ÷ 5 = ?",a:"4",h:"division"},
+{q:"50% of 100 = ?",a:"50",h:"percentage"},
+{q:"9 + 6 = ?",a:"15",h:"add"},
+{q:"18 - 9 = ?",a:"9",h:"subtract"},
+{q:"7 x 3 = ?",a:"21",h:"multiply"},
+{q:"81 ÷ 9 = ?",a:"9",h:"divide"},
+{q:"10% of 200 = ?",a:"20",h:"percentage"}
+],
+english:[
+{q:"Opposite of Good?",a:"bad",h:"opposite"},
+{q:"Rhyming word of Cat?",a:"hat",h:"sound"},
+{q:"A noun is a?",a:"name",h:"person place thing"},
+{q:"Fill: I ___ playing",a:"am",h:"verb"},
+{q:"Conjunction: I like tea ___ coffee",a:"and",h:"join words"},
+{q:"Plural of Child?",a:"children",h:"many"},
+{q:"Verb in He runs?",a:"runs",h:"action"},
+{q:"Opposite of Hot?",a:"cold",h:"temperature"},
+{q:"Article before apple?",a:"an",h:"a/an"},
+{q:"Make sentence of happy",a:"I am happy",h:"sentence"}
+],
+science:[
+{q:"Plants need ___ to grow",a:"water",h:"basic need"},
+{q:"We breathe ___",a:"oxygen",h:"gas"},
+{q:"Sun is a ___",a:"star",h:"space"},
+{q:"Earth is a ___",a:"planet",h:"space"},
+{q:"Water cycle starts with ___",a:"evaporation",h:"process"},
+{q:"We see with ___",a:"eyes",h:"sense"},
+{q:"Moon gives ___ light",a:"reflected",h:"sunlight"},
+{q:"Animals eating plants are ___",a:"herbivores",h:"food chain"},
+{q:"Force pulling us down",a:"gravity",h:"earth"},
+{q:"Air is a ___",a:"mixture",h:"gases"}
+]
+};
+
+function startGame(){
+    let name=document.getElementById("name").value;
+    selectedSubject=document.getElementById("subjectSelect").value;
+
+    if(!name){alert("Enter name");return;}
+
+    document.getElementById("loginPage").style.display="none";
+    document.getElementById("gamePage").style.display="block";
+
+    document.getElementById("welcome").innerText="Welcome "+name+" 🎮 | "+selectedSubject;
+
+    questions=[...questionBank[selectedSubject]];
+    index=0;
+    score=0;
+
+    loadQuestion();
+}
+
+function loadQuestion(){
+    if(index>=10){showResult();return;}
+
+    document.getElementById("question").innerText=questions[index].q;
+    document.getElementById("answer").value="";
+}
+
+function nextQuestion(){
+    let ans=document.getElementById("answer").value;
+
+    if(ans.toLowerCase()==questions[index].a.toLowerCase()) score++;
+
+    index++;
+    loadQuestion();
+}
+
+function getHint(){
+    document.getElementById("result").innerText="💡 Hint: "+questions[index].h;
+}
+
+// CHATBOT
+function chatBot(){
+    let input=document.getElementById("chatInput").value.toLowerCase();
+    let q=questions[index];
+
+    let reply="";
+
+    if(input.includes("hint")) reply="💡 Hint: "+q.h;
+    else if(input.includes("answer")) reply="✅ Answer: "+q.a;
+    else reply="Ask: hint or answer";
+
+    document.getElementById("chatBox").innerHTML+="<p><b>You:</b> "+input+"</p>";
+    document.getElementById("chatBox").innerHTML+="<p><b>Bot:</b> "+reply+"</p>";
+
+    document.getElementById("chatInput").value="";
+}
+
+function showResult(){
+    document.getElementById("gamePage").style.display="none";
+    document.getElementById("resultPage").style.display="block";
+
+    let percent=(score/10)*100;
+
+    document.getElementById("finalScore").innerText="Score: "+score+"/10";
+    document.getElementById("finalPercent").innerText="Percentage: "+percent+"%";
+}
+
+function showCertificate(){
+    document.getElementById("resultPage").style.display="none";
+    document.getElementById("certificatePage").style.display="block";
+
+    let percent=(score/10)*100;
+
+    document.getElementById("certName").innerText=document.getElementById("name").value;
+    document.getElementById("certInfo").innerText="EduPLAY Completion Certificate - "+selectedSubject;
+    document.getElementById("certPercent").innerText="Score: "+score+"/10 | "+percent+"%";
+}
+
+function downloadCertificate(){
+    window.print();
+}
+
+</script>
+
+</body>
+</html>
+
+
